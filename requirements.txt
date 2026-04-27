@@ -1,0 +1,6 @@
+groq
+mcp 
+requests
+
+flask
+flask-cors

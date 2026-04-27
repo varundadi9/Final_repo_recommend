@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CineAI — Your Movie Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0b;
+    --bg2: #111114;
+    --bg3: #18181c;
+    --bg4: #1f1f24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --gold: #c9a84c;
+    --gold2: #e8c878;
+    --gold-dim: rgba(201,168,76,0.15);
+    --gold-dim2: rgba(201,168,76,0.08);
+    --text: #e8e6e1;
+    --text2: #9a9890;
+    --text3: #5a5855;
+    --red: #e05252;
+    --sidebar: 280px;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar);
+    min-width: var(--sidebar);
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .new-chat-btn {
+    margin: 16px;
+    padding: 10px 16px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 8px;
+    color: var(--gold);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+    width: calc(100% - 32px);
+  }
+
+  .new-chat-btn:hover {
+    background: rgba(201,168,76,0.22);
+    border-color: rgba(201,168,76,0.5);
+  }
+
+  .new-chat-btn svg { flex-shrink: 0; }
+
+  .sidebar-section {
+    padding: 12px 16px 6px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  .quick-prompts {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 12px;
+  }
+
+  .quick-prompts::-webkit-scrollbar { width: 3px; }
+  .quick-prompts::-webkit-scrollbar-track { background: transparent; }
+  .quick-prompts::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .qp-item {
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.4;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+
+  .qp-item:hover {
+    background: var(--bg3);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .qp-emoji {
+    margin-right: 6px;
+    font-size: 14px;
+  }
+
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .model-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg3);
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+
+  .model-dot {
+    width: 7px;
+    height: 7px;
+    background: #4ade80;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px #4ade80;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .model-name {
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 400;
+  }
+
+  /* ── MAIN CHAT AREA ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    position: relative;
+  }
+
+  .chat-header {
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  .chat-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    color: var(--text);
+    font-style: italic;
+  }
+
+  .tools-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+  }
+
+  .tools-icon {
+    width: 6px;
+    height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0.6;
+  }
+
+  /* ── MESSAGES ── */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 0;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+
+  .msg-row {
+    display: flex;
+    padding: 6px 28px;
+    gap: 14px;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+
+  .msg-avatar.ai {
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .msg-avatar.user {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    font-size: 13px;
+  }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-name {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .msg-name.ai { color: var(--gold); }
+  .msg-name.user { color: var(--text3); }
+
+  .msg-content {
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .msg-content strong { color: var(--gold2); font-weight: 500; }
+
+  .msg-content ul, .msg-content ol {
+    padding-left: 18px;
+    margin: 8px 0;
+  }
+
+  .msg-content li { margin: 4px 0; }
+
+  .msg-content p { margin: 6px 0; }
+
+  .msg-content p:first-child { margin-top: 0; }
+
+  /* Tool call chips */
+  .tool-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tool-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.03em;
+  }
+
+  .tool-chip-dot {
+    width: 5px;
+    height: 5px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0.7;
+  }
+
+  /* Welcome screen */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    padding: 40px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .welcome-icon {
+    width: 64px;
+    height: 64px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--gold);
+  }
+
+  .welcome h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .welcome h1 em { color: var(--gold); font-style: italic; }
+
+  .welcome p {
+    font-size: 15px;
+    color: var(--text2);
+    max-width: 400px;
+    line-height: 1.6;
+    font-weight: 300;
+    margin-bottom: 32px;
+  }
+
+  .welcome-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 520px;
+  }
+
+  .welcome-chip {
+    padding: 8px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 24px;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .welcome-chip:hover {
+    background: var(--gold-dim);
+    border-color: rgba(201,168,76,0.4);
+    color: var(--gold2);
+  }
+
+  /* Typing indicator */
+  .typing-row {
+    display: flex;
+    padding: 6px 28px;
+    gap: 14px;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .typing-dots {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding-top: 8px;
+  }
+
+  .dot {
+    width: 5px;
+    height: 5px;
+    background: var(--text3);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* Tool activity flash */
+  .tool-activity {
+    font-size: 12px;
+    color: var(--gold);
+    opacity: 0.7;
+    margin-top: 4px;
+    padding-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-style: italic;
+  }
+
+  .tool-activity::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    background: var(--gold);
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulse 1s infinite;
+  }
+
+  /* ── INPUT AREA ── */
+  .input-area {
+    padding: 16px 28px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  .input-wrap {
+    max-width: 800px;
+    margin: 0 auto;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    transition: border-color 0.2s;
+    overflow: hidden;
+  }
+
+  .input-wrap:focus-within {
+    border-color: rgba(201,168,76,0.4);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.06);
+  }
+
+  .chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14.5px;
+    font-weight: 300;
+    padding: 14px 16px;
+    resize: none;
+    line-height: 1.6;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+
+  .chat-input::placeholder { color: var(--text3); }
+
+  .chat-input::-webkit-scrollbar { width: 3px; }
+  .chat-input::-webkit-scrollbar-thumb { background: var(--border2); }
+
+  .send-btn {
+    margin: 8px;
+    width: 36px;
+    height: 36px;
+    background: var(--gold);
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover:not(:disabled) {
+    background: var(--gold2);
+    transform: scale(1.05);
+  }
+
+  .send-btn:disabled {
+    background: var(--bg4);
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .send-btn svg { color: var(--bg); }
+
+  .input-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Scrollbar for Firefox */
+  * { scrollbar-width: thin; scrollbar-color: var(--bg4) transparent; }
+
+  /* Film strip decoration */
+  .film-strip {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 3px;
+    height: 100%;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--gold-dim2) 0px,
+      var(--gold-dim2) 18px,
+      transparent 18px,
+      transparent 24px
+    );
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* Error message */
+  .msg-error {
+    color: var(--red);
+    font-style: italic;
+    font-size: 14px;
+  }
+
+  @media (max-width: 680px) {
+    .sidebar { display: none; }
+    .msg-row, .typing-row { padding: 6px 16px; }
+    .input-area { padding: 12px 16px 18px; }
+    .chat-header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="film-strip"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">CineAI</div>
+    <div class="logo-sub">Powered by Groq + TMDB</div>
+  </div>
+
+  <button class="new-chat-btn" onclick="newChat()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    New conversation
+  </button>
+
+  <div class="sidebar-section">Quick picks</div>
+
+  <div class="quick-prompts">
+    <div class="qp-item" data-prompt="I need something fun for tonight" onclick="sendQuick(this)">
+      <span class="qp-emoji">🍿</span>I need something fun for tonight
+    </div>
+    <div class="qp-item" data-prompt="Show me the best thrillers of 2024" onclick="sendQuick(this)">
+      <span class="qp-emoji">😰</span>Show me the best thrillers of 2024
+    </div>
+    <div class="qp-item" data-prompt="Romantic film for date night" onclick="sendQuick(this)">
+      <span class="qp-emoji">💑</span>Romantic film for date night
+    </div>
+    <div class="qp-item" data-prompt="Mind-bending sci-fi, highly rated" onclick="sendQuick(this)">
+      <span class="qp-emoji">🚀</span>Mind-bending sci-fi, highly rated
+    </div>
+    <div class="qp-item" data-prompt="Family movie for a Sunday afternoon" onclick="sendQuick(this)">
+      <span class="qp-emoji">👨‍👩‍👧</span>Family movie for a Sunday afternoon
+    </div>
+    <div class="qp-item" data-prompt="What's trending this week?" onclick="sendQuick(this)">
+      <span class="qp-emoji">📈</span>What's trending this week?
+    </div>
+    <div class="qp-item" data-prompt="Best Korean or Japanese films" onclick="sendQuick(this)">
+      <span class="qp-emoji">🌏</span>Best Korean or Japanese films
+    </div>
+    <div class="qp-item" data-prompt="Something like Parasite but different" onclick="sendQuick(this)">
+      <span class="qp-emoji">🎭</span>Something like Parasite but different
+    </div>
+    <div class="qp-item" data-prompt="A good emotional drama, no action" onclick="sendQuick(this)">
+      <span class="qp-emoji">😢</span>A good emotional drama, no action
+    </div>
+    <div class="qp-item" data-prompt="Top rated hidden gems" onclick="sendQuick(this)">
+      <span class="qp-emoji">🏆</span>Top rated hidden gems
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="model-badge">
+      <div class="model-dot"></div>
+      <div class="model-name">llama-3.1-8b-instant · TMDB API</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <header class="chat-header">
+    <div class="chat-title">What's on your mind tonight?</div>
+    <div class="tools-indicator">
+      <div class="tools-icon"></div>
+      5 tools active
+    </div>
+  </header>
+
+  <div class="messages" id="messages">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">C</div>
+      <h1>Your personal <em>CineAI</em></h1>
+      <p>Tell me your mood, a vibe, a genre — or even a movie you loved. I'll find exactly what to watch next.</p>
+      <div class="welcome-chips">
+        <div class="welcome-chip" onclick="sendQuick(this)">Something intense</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Feel-good comedy</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Latest releases</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Hidden gems</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Classic must-watches</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Trending this week</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea
+        class="chat-input"
+        id="chatInput"
+        placeholder="Describe your mood, a genre, or say 'something like Inception'…"
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="input-hint">Press Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+  </div>
+</main>
+
+<script>
+const API_BASE = 'http://localhost:5000';
+let history = [];
+let isLoading = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function newChat() {
+  history = [];
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = `
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">C</div>
+      <h1>Your personal <em>CineAI</em></h1>
+      <p>Tell me your mood, a vibe, a genre — or even a movie you loved. I'll find exactly what to watch next.</p>
+      <div class="welcome-chips">
+        <div class="welcome-chip" onclick="sendQuick(this)">Something intense</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Feel-good comedy</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Latest releases</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Hidden gems</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Classic must-watches</div>
+        <div class="welcome-chip" onclick="sendQuick(this)">Trending this week</div>
+      </div>
+    </div>`;
+}
+
+function sendQuick(el) {
+  // Prefer data-prompt attribute — avoids any emoji/encoding issues entirely
+  const text = el.dataset.prompt
+    || el.querySelector('[data-prompt]')?.dataset.prompt
+    || (() => {
+         // Fallback: clone element, remove emoji span, read remaining text
+         const clone = el.cloneNode(true);
+         clone.querySelectorAll('.qp-emoji').forEach(s => s.remove());
+         return clone.textContent.trim();
+       })();
+  if (!text) return;
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+
+  hideWelcome();
+  appendMessage('user', text);
+  history.push({ role: 'user', content: text });
+
+  input.value = '';
+  input.style.height = 'auto';
+  setLoading(true);
+
+  const typingEl = showTyping();
+
+  try {
+    const res = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Server error');
+    }
+
+    const data = await res.json();
+    typingEl.remove();
+
+    appendMessage('ai', data.reply, data.tools_used || []);
+    history.push({ role: 'assistant', content: data.reply });
+
+  } catch (err) {
+    typingEl.remove();
+    appendError(err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+}
+
+function setLoading(val) {
+  isLoading = val;
+  document.getElementById('sendBtn').disabled = val;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.innerHTML = `
+    <div class="msg-avatar ai">C</div>
+    <div class="msg-body">
+      <div class="msg-name ai">CineAI</div>
+      <div class="typing-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="tool-activity" id="toolActivity">Searching movies…</div>
+    </div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  const activities = [
+    'Searching movies…',
+    'Fetching from TMDB…',
+    'Analyzing your mood…',
+    'Curating results…',
+    'Almost there…'
+  ];
+  let i = 0;
+  const interval = setInterval(() => {
+    const el = document.getElementById('toolActivity');
+    if (el) el.textContent = activities[++i % activities.length];
+  }, 1400);
+  row._interval = interval;
+  row.remove = function() {
+    clearInterval(interval);
+    this.parentNode && this.parentNode.removeChild(this);
+  };
+  return row;
+}
+
+function appendMessage(role, content, toolsUsed = []) {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+
+  const isAI = role === 'ai';
+  const avatarClass = isAI ? 'ai' : 'user';
+  const avatarContent = isAI ? 'C' : '&#128100;';
+  const nameClass = isAI ? 'ai' : 'user';
+  const nameText = isAI ? 'CineAI' : 'You';
+
+  let toolChips = '';
+  if (isAI && toolsUsed.length) {
+    const chips = toolsUsed.map(t => {
+      const label = t.tool.replace('tool_', '').replace(/_/g, ' ');
+      return `<div class="tool-chip"><div class="tool-chip-dot"></div>${label}</div>`;
+    }).join('');
+    toolChips = `<div class="tool-chips">${chips}</div>`;
+  }
+
+  row.innerHTML = `
+    <div class="msg-avatar ${avatarClass}">${avatarContent}</div>
+    <div class="msg-body">
+      <div class="msg-name ${nameClass}">${nameText}</div>
+      ${toolChips}
+      <div class="msg-content">${isAI ? markdownToHtml(content) : escapeHtml(content)}</div>
+    </div>`;
+
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendError(msg) {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <div class="msg-avatar ai">C</div>
+    <div class="msg-body">
+      <div class="msg-name ai">CineAI</div>
+      <div class="msg-content msg-error">Something went wrong: ${escapeHtml(msg)}. Make sure the Flask server is running on port 5000.</div>
+    </div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function markdownToHtml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code style="background:rgba(201,168,76,0.12);padding:1px 5px;border-radius:4px;font-size:13px;color:var(--gold2)">$1</code>')
+    .replace(/^### (.+)$/gm, '<h3 style="font-size:14px;font-weight:500;color:var(--gold2);margin:12px 0 4px;">$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2 style="font-size:15px;font-weight:500;color:var(--gold);margin:14px 0 6px;">$1</h2>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]+?<\/li>)/g, '<ul>$1</ul>')
+    .replace(/<\/ul>\s*<ul>/g, '')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>')
+    .replace(/^(?!<[hup])(.+)/, '<p>$1')
+    .replace(/([^>])$/, '$1</p>');
+}
+
+document.getElementById('chatInput').addEventListener('focus', () => {
+  document.querySelector('.input-wrap').style.borderColor = 'rgba(201,168,76,0.4)';
+});
+
+document.getElementById('chatInput').addEventListener('blur', () => {
+  document.querySelector('.input-wrap').style.borderColor = '';
+});
+</script>
+</body>
+</html>
