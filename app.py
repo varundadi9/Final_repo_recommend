@@ -23,7 +23,7 @@ app = Flask(__name__, static_folder=".")
 CORS(app)
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-if not GROQ_API_KEY:
+if not GROQ_API_KEY: 
     raise EnvironmentError(
         "\n\n  GROQ_API_KEY is not set.\n"
         "  Add it to a .env file:\n"
